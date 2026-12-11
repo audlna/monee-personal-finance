@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5e8ed">
+<title>monee. — Personal Finance</title>
+<style>
+:root{--bg:#fffaf8;--panel:#fff;--pink:#f4e8ed;--rose:#a66f86;--deep:#684657;--muted:#8b7881;--line:#f0e4e8;--green:#56866d;--red:#b66d79;--shadow:0 8px 28px rgba(104,70,87,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#44343c;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.app{max-width:520px;margin:auto;min-height:100dvh;padding:env(safe-area-inset-top) 16px calc(92px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 2px 14px}.brand{font-size:29px;font-weight:800;letter-spacing:-1.5px;color:var(--deep)}.tag{font-size:10px;color:var(--muted);letter-spacing:1.4px}
+.cycle{background:linear-gradient(135deg,#f6eaf0,#f2e3e8);border-radius:22px;padding:20px;color:var(--deep);box-shadow:var(--shadow)}
+.eyebrow{font-size:10px;letter-spacing:1.2px;color:#896c7a;font-weight:700}.balance{font-size:32px;font-weight:800;margin:8px 0 3px;letter-spacing:-1px}.cycle small{color:#896c7a}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.stat{background:#ffffffc9;border-radius:14px;padding:12px}.stat span{display:block;font-size:11px;color:var(--muted);margin-bottom:6px}.stat strong{font-size:15px}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin:23px 2px 11px}.section-head h2{font-size:17px;margin:0;color:var(--deep)}button{border:0;cursor:pointer;font:inherit}.primary{background:var(--rose);color:white;border-radius:13px;padding:12px 15px;font-weight:700}.softbtn{background:var(--pink);color:var(--deep);border-radius:12px;padding:9px 12px;font-weight:650}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;box-shadow:var(--shadow);margin-bottom:10px}.muted{color:var(--muted);font-size:12px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.amount{font-weight:750}.income{color:var(--green)}.expense{color:var(--red)}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(520px,100%);padding:9px 8px calc(9px + env(safe-area-inset-bottom));background:#fffdfcfa;backdrop-filter:blur(16px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);z-index:5}
+nav button{background:none;color:#9a8790;font-size:10px;padding:5px 1px;display:flex;flex-direction:column;align-items:center;gap:4px}nav button b{font-size:19px;font-weight:500}nav button.active{color:var(--rose);font-weight:800}
+.view{display:none}.view.active{display:block}
+input,select{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;color:#44343c;font:inherit;margin:6px 0 12px;outline-color:var(--rose)}
+label{font-size:12px;font-weight:700;color:var(--deep)}.formcard{background:white;border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:12px}
+.toggle{display:flex;gap:7px;margin:7px 0 13px}.toggle button{flex:1;padding:10px;border-radius:11px;background:#f8f1f4;color:var(--deep)}.toggle button.selected{background:var(--rose);color:white}
+.empty{text-align:center;padding:24px;color:var(--muted);font-size:13px}
+.progress{height:8px;background:#f4e9ed;border-radius:20px;overflow:hidden;margin:9px 0}.progress i{display:block;height:100%;background:var(--rose);border-radius:20px}
+.item-title{font-weight:700;color:var(--deep)}.pill{font-size:10px;background:#f7edf1;color:var(--rose);padding:5px 8px;border-radius:20px}
+.del{color:#a98e99;background:none;padding:5px;font-size:12px}
+.notice{background:#fff6ed;border:1px solid #f3e4d4;padding:12px;border-radius:13px;color:#8b6b53;font-size:12px;line-height:1.5}
+footer{text-align:center;color:#ad9aa3;font-size:10px;margin:25px 0 5px}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div><div class="brand">monee.</div><div class="tag">YOUR MONEY, YOUR PEACE.</div></div><span class="pill">IDR · PRIVATE</span></header>
+<section class="cycle">
+ <div class="eyebrow">CURRENT PAYDAY CYCLE</div><div id="cycleRange" style="font-weight:750;margin-top:5px">—</div>
+ <div class="balance" id="balance">Rp 0</div><small>Available balance · recorded transactions</small>
+ <div class="stats"><div class="stat"><span>Income</span><strong class="income" id="income">Rp 0</strong></div><div class="stat"><span>Expenses</span><strong class="expense" id="expenses">Rp 0</strong></div></div>
+</section>
+
+<section class="view active" id="home">
+ <div class="section-head"><h2>Overview</h2><span class="muted" id="cycleCaption"></span></div>
+ <div class="card"><div class="row"><span class="muted">Budget used</span><strong id="budgetUsed">Rp 0 / Rp 0</strong></div><div class="progress"><i id="budgetBar" style="width:0%"></i></div><div class="muted" id="budgetHint">Set your cycle budget in Budget.</div></div>
+ <div class="section-head"><h2>Recent transactions</h2><button class="softbtn" onclick="navigatePage('transactions')">View all</button></div>
+ <div id="recent"></div>
+ <div class="section-head"><h2>OUT snapshot</h2><button class="softbtn" onclick="navigatePage('out')">Manage</button></div>
+ <div class="card"><div class="row"><span class="muted">Outstanding balance</span><strong id="outstanding">Rp 0</strong></div><div class="row" style="margin-top:9px"><span class="muted">Monthly installments</span><strong id="installments">Rp 0</strong></div></div>
+</section>
+
+<section class="view" id="transactions">
+ <div class="section-head"><h2>Transactions</h2><span class="pill">Payday cycle</span></div>
+ <div class="formcard"><div class="toggle"><button id="incomeBtn" class="selected" onclick="setType('income')">Income</button><button id="expenseBtn" onclick="setType('expense')">Expense</button></div>
+ <label>Amount (IDR)</label><input id="txAmount" type="number" min="1" inputmode="numeric" placeholder="e.g. 150000">
+ <label>Category</label><select id="txCategory"><option>Salary</option><option>Household</option><option>Food</option><option>Transport</option><option>Bills</option><option>Shopping</option><option>Health</option><option>Installment</option><option>Other</option></select>
+ <label>Description</label><input id="txNote" placeholder="Add a note">
+ <label>Date</label><input id="txDate" type="date">
+ <button class="primary" style="width:100%" onclick="addTransaction()">Save transaction</button></div>
+ <div class="section-head"><h2>History</h2><span class="muted" id="txCount">0 records</span></div><div id="history"></div>
+</section>
+
+<section class="view" id="budget">
+ <div class="section-head"><h2>Budget</h2><span class="pill">Per payday cycle</span></div>
+ <div class="formcard"><label>Total cycle budget (IDR)</label><input id="budgetInput" type="number" inputmode="numeric" placeholder="e.g. 3000000"><button class="primary" style="width:100%" onclick="saveBudget()">Save budget</button></div>
+ <div class="card"><div class="muted">Expenses in current cycle</div><div class="balance" style="font-size:25px" id="budgetExpense">Rp 0</div><div class="progress"><i id="budgetProgress" style="width:0%"></i></div><div class="muted" id="budgetRemaining">Set a budget to track your spending.</div></div>
+ <div class="notice">Budget follows your payday cycle: from the 16th through the 15th of the next month.</div>
+</section>
+
+<section class="view" id="out">
+ <div class="section-head"><h2>OUT</h2><span class="pill">Debt management</span></div>
+ <div class="cycle" style="padding:16px"><div class="eyebrow">TOTAL OUTSTANDING</div><div class="balance" id="outTotal">Rp 0</div><small>Remaining debt balance</small></div>
+ <div class="formcard" style="margin-top:12px"><label>Debt / lender name</label><input id="debtName" placeholder="e.g. PayLater"><label>Remaining balance (IDR)</label><input id="debtBalance" type="number" inputmode="numeric" placeholder="e.g. 2500000"><label>Monthly installment (IDR)</label><input id="debtMonthly" type="number" inputmode="numeric" placeholder="e.g. 400000"><label>Due day</label><input id="debtDue" type="number" min="1" max="31" placeholder="e.g. 25"><button class="primary" style="width:100%" onclick="addDebt()">Add debt</button></div>
+ <div class="section-head"><h2>My debts</h2></div><div id="debtList"></div>
+ <div class="notice">OUT stores the balances and installment details you enter. It does not contact lenders or verify payoff amounts.</div>
+</section>
+
+<section class="view" id="savings">
+ <div class="section-head"><h2>Savings</h2><span class="pill">Goals</span></div>
+ <div class="formcard"><label>Goal name</label><input id="goalName" placeholder="e.g. Emergency fund"><label>Target amount (IDR)</label><input id="goalTarget" type="number" inputmode="numeric" placeholder="e.g. 5000000"><label>Saved so far (IDR)</label><input id="goalSaved" type="number" inputmode="numeric" placeholder="e.g. 500000"><button class="primary" style="width:100%" onclick="addGoal()">Add savings goal</button></div>
+ <div id="goalList"></div>
+</section>
+
+<section class="view" id="reports">
+ <div class="section-head"><h2>Reports</h2><span class="pill">Current cycle</span></div>
+ <div class="card"><div class="row"><span class="muted">Income</span><strong class="income" id="rIncome">Rp 0</strong></div><div class="row" style="margin-top:12px"><span class="muted">Expenses</span><strong class="expense" id="rExpense">Rp 0</strong></div><div class="row" style="margin-top:12px"><span class="muted">Net cash flow</span><strong id="rNet">Rp 0</strong></div></div>
+ <div class="section-head"><h2>By category</h2></div><div id="categories"></div>
+ <button class="softbtn" style="width:100%;margin-top:8px" onclick="exportCSV()">Export transactions (CSV)</button>
+ <button class="softbtn" style="width:100%;margin-top:8px" onclick="backup()">Download full backup (JSON)</button>
+</section>
+
+<footer>monee. · Your money, your peace.</footer>
+</div>
+<nav>
+ <button class="active" data-page="home" onclick="navigatePage('home')"><b>⌂</b>Home</button>
+ <button data-page="transactions" onclick="navigatePage('transactions')"><b>↔</b>Transactions</button>
+ <button data-page="budget" onclick="navigatePage('budget')"><b>▤</b>Budget</button>
+ <button data-page="out" onclick="navigatePage('out')"><b>♡</b>OUT</button>
+ <button data-page="savings" onclick="navigatePage('savings')"><b>♧</b>Savings</button>
+</nav>
+<script>
+const KEY='monee_personal_v1';
+let data=JSON.parse(localStorage.getItem(KEY)||'{"transactions":[],"debts":[],"goals":[],"budget":0}');
+let type='income';
+const fmt=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
+const todayISO=()=>{let d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+document.getElementById('txDate').value=todayISO();
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function cycleBounds(){
+ let now=new Date(), y=now.getFullYear(),m=now.getMonth(),day=now.getDate();
+ let start=new Date(y,m,16);if(day<16)start=new Date(y,m-1,16);
+ let end=new Date(start.getFullYear(),start.getMonth()+1,15);
+ return [start,end];
+}
+function inCycle(date){let d=new Date(date+'T12:00:00'),[s,e]=cycleBounds();return d>=s&&d<=e}
+function dstr(d){return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}
+function navigatePage(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));window.scrollTo(0,0);render()}
+function setType(t){type=t;incomeBtn.classList.toggle('selected',t==='income');expenseBtn.classList.toggle('selected',t==='expense')}
+function addTransaction(){
+ let amount=Number(txAmount.value),note=txNote.value.trim();
+ if(!amount||amount<=0){alert('Enter a valid amount.');return}
+ data.transactions.push({id:Date.now(),type,amount,category:txCategory.value,note:note||txCategory.value,date:txDate.value||todayISO()});
+ txAmount.value='';txNote.value='';save();
+}
+function addDebt(){
+ let name=debtName.value.trim(),balance=Number(debtBalance.value),monthly=Number(debtMonthly.value),due=Number(debtDue.value);
+ if(!name||balance<0||!Number.isFinite(balance)||monthly<0||due<1||due>31){alert('Please complete the debt details.');return}
+ data.debts.push({id:Date.now(),name,balance,monthly,due});debtName.value='';debtBalance.value='';debtMonthly.value='';debtDue.value='';save();
+}
+function addGoal(){
+ let name=goalName.value.trim(),target=Number(goalTarget.value),saved=Number(goalSaved.value);
+ if(!name||target<=0||saved<0){alert('Please enter a goal and a valid target.');return}
+ data.goals.push({id:Date.now(),name,target,saved});goalName.value='';goalTarget.value='';goalSaved.value='';save();
+}
+function removeItem(group,id){if(confirm('Delete this item?')){data[group]=data[group].filter(x=>x.id!==id);save()}}
+function saveBudget(){data.budget=Math.max(0,Number(budgetInput.value)||0);save()}
+function render(){
+ let [s,e]=cycleBounds();cycleRange.textContent=dstr(s)+' – '+dstr(e);cycleCaption.textContent=dstr(s)+' – '+dstr(e);
+ let tx=data.transactions.filter(x=>inCycle(x.date)),inc=tx.filter(x=>x.type==='income').reduce((a,x)=>a+x.amount,0),exp=tx.filter(x=>x.type==='expense').reduce((a,x)=>a+x.amount,0);
+ balance.textContent=fmt(inc-exp);income.textContent=fmt(inc);expenses.textContent=fmt(exp);
+ outstanding.textContent=fmt(data.debts.reduce((a,x)=>a+x.balance,0));installments.textContent=fmt(data.debts.reduce((a,x)=>a+x.monthly,0));
+ outTotal.textContent=outstanding.textContent;
+ budgetUsed.textContent=fmt(exp)+' / '+fmt(data.budget);budgetBar.style.width=(data.budget?Math.min(100,exp/data.budget*100):0)+'%';budgetHint.textContent=data.budget?(exp>data.budget?'You are over budget.':'Remaining: '+fmt(data.budget-exp)):'Set your cycle budget in Budget.';
+ budgetExpense.textContent=fmt(exp);budgetProgress.style.width=(data.budget?Math.min(100,exp/data.budget*100):0)+'%';budgetRemaining.textContent=data.budget?'Remaining: '+fmt(data.budget-exp):'Set a budget to track your spending.';
+ budgetInput.value=data.budget||'';
+ const txHTML=(arr)=>arr.length?arr.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="card"><div class="row"><div><div class="item-title">${esc(x.note)}</div><div class="muted">${esc(x.category)} · ${esc(x.date)}</div></div><div class="amount ${x.type==='income'?'income':'expense'}">${x.type==='income'?'+':'−'}${fmt(x.amount)}</div></div><div style="text-align:right"><button class="del" onclick="removeItem('transactions',${x.id})">Delete</button></div></div>`).join(''):'<div class="empty">No transactions yet.</div>';
+ recent.innerHTML=txHTML(tx.slice(-5).reverse());history.innerHTML=txHTML(data.transactions);txCount.textContent=data.transactions.length+' records';
+ debtList.innerHTML=data.debts.length?data.debts.map(x=>`<div class="card"><div class="row"><div class="item-title">${esc(x.name)}</div><span class="pill">Due day ${x.due}</span></div><div class="balance" style="font-size:22px">${fmt(x.balance)}</div><div class="muted">Monthly installment · ${fmt(x.monthly)}</div><div style="text-align:right"><button class="del" onclick="removeItem('debts',${x.id})">Delete</button></div></div>`).join(''):'<div class="empty">No debts added. Add your first OUT item above.</div>';
+ goalList.innerHTML=data.goals.length?data.goals.map(x=>`<div class="card"><div class="row"><strong class="item-title">${esc(x.name)}</strong><span class="pill">${Math.min(100,Math.round(x.saved/x.target*100))}%</span></div><div class="progress"><i style="width:${Math.min(100,x.saved/x.target*100)}%"></i></div><div class="row muted"><span>${fmt(x.saved)} saved</span><span>Target ${fmt(x.target)}</span></div><div style="text-align:right"><button class="del" onclick="removeItem('goals',${x.id})">Delete</button></div></div>`).join(''):'<div class="empty">No savings goals yet.</div>';
+ rIncome.textContent=fmt(inc);rExpense.textContent=fmt(exp);rNet.textContent=fmt(inc-exp);
+ let cats={};tx.filter(x=>x.type==='expense').forEach(x=>cats[x.category]=(cats[x.category]||0)+x.amount);
+ categories.innerHTML=Object.keys(cats).length?Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="card"><div class="row"><strong>${esc(k)}</strong><strong>${fmt(v)}</strong></div></div>`).join(''):'<div class="empty">No expense data in this cycle.</div>';
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function download(name,content,type){let a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+function exportCSV(){let rows=[['Date','Type','Category','Description','Amount'],...data.transactions.map(x=>[x.date,x.type,x.category,x.note,x.amount])];download('monee-transactions.csv',rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')}
+function backup(){download('monee-backup.json',JSON.stringify(data,null,2),'application/json')}
+render();
+</script>
+</body></html>
