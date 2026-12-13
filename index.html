@@ -27,11 +27,13 @@ label{font-size:12px;font-weight:700;color:var(--deep)}.formcard{background:whit
 .del{color:#a98e99;background:none;padding:5px;font-size:12px}
 .notice{background:#fff6ed;border:1px solid #f3e4d4;padding:12px;border-radius:13px;color:#8b6b53;font-size:12px;line-height:1.5}
 footer{text-align:center;color:#ad9aa3;font-size:10px;margin:25px 0 5px}
+
+:root{--bg:#f8f1e7;--deep:#23334d;--rose:#795548;--pink:#f4dce5;--red:#a63d4d;--line:#e8ddd2;--muted:#75665e}body{color:#23334d}.app{max-width:850px}.cycle{background:#23334d;color:white}.cycle .eyebrow,.cycle small{color:#f0d8df}.stat{background:#fff;color:#23334d}.primary{background:#23334d}.progress i{background:#795548}#out .cycle{background:#a63d4d}#savings .progress i{background:#795548}nav{width:min(850px,100%);grid-template-columns:repeat(7,1fr)}nav button{font-size:10px}nav button.active{color:#a63d4d}.gate{max-width:460px;margin:0 auto;padding:32px 24px;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:20px}.gate h1{font-size:48px;line-height:1.05;letter-spacing:-2px;margin:0}.gate-art{height:155px;position:relative;background:#f4dce5;border-radius:30px;overflow:hidden}.gate-art div{position:absolute;width:190px;height:110px;border-radius:16px;padding:20px;color:white;font-weight:800;box-shadow:0 10px 20px #23334d22}.gate-art div:first-child{background:#795548;left:12%;top:22px;transform:rotate(-12deg)}.gate-art div:last-child{background:#23334d;left:32%;top:22px;transform:rotate(9deg)}[hidden]{display:none!important}.gate input{margin-bottom:5px}.gate .primary{width:100%}.gate p{line-height:1.6;margin:0}.gate .muted{line-height:1.6}@media(min-width:700px){.app{padding:24px 32px 100px}.stats{gap:20px}.cycle{padding:28px}}
 </style>
 </head>
 <body>
-<div class="app">
-<header><div><div class="brand">monee.</div><div class="tag">YOUR MONEY, YOUR PEACE.</div></div><span class="pill">IDR · PRIVATE</span></header>
+<main id="gate" class="gate"><div class="brand">monee.</div><div class="gate-art" aria-hidden="true"><div>✦</div><div>monee. <br><br> ••••</div></div><h1>Your money,<br>your peace.</h1><p>A little progress every day. A brighter financial future.</p><form id="unlockForm"><label id="passwordLabel" for="secret">Private passphrase</label><input id="secret" type="password" minlength="10" required autocomplete="current-password" placeholder="At least 10 characters"><div id="confirmWrap" hidden><label for="secretConfirm">Confirm passphrase</label><input id="secretConfirm" type="password" autocomplete="new-password"></div><button class="primary" id="unlockBtn">Unlock my space</button></form><p id="gateStatus" role="status" class="muted"></p><p class="muted">Your records stay in this browser. Keep your passphrase and backup safe. No password recovery.</p></main><div class="app" id="privateApp" hidden>
+<header><div><div class="brand">monee.</div><div class="tag">YOUR MONEY, YOUR PEACE.</div></div><button class="softbtn" onclick="lockSpace()">Lock space</button></header>
 <section class="cycle">
  <div class="eyebrow">CURRENT PAYDAY CYCLE</div><div id="cycleRange" style="font-weight:750;margin-top:5px">—</div>
  <div class="balance" id="balance">Rp 0</div><small>Available balance · recorded transactions</small>
@@ -84,33 +86,42 @@ footer{text-align:center;color:#ad9aa3;font-size:10px;margin:25px 0 5px}
  <div class="card"><div class="row"><span class="muted">Income</span><strong class="income" id="rIncome">Rp 0</strong></div><div class="row" style="margin-top:12px"><span class="muted">Expenses</span><strong class="expense" id="rExpense">Rp 0</strong></div><div class="row" style="margin-top:12px"><span class="muted">Net cash flow</span><strong id="rNet">Rp 0</strong></div></div>
  <div class="section-head"><h2>By category</h2></div><div id="categories"></div>
  <button class="softbtn" style="width:100%;margin-top:8px" onclick="exportCSV()">Export transactions (CSV)</button>
- <button class="softbtn" style="width:100%;margin-top:8px" onclick="backup()">Download full backup (JSON)</button>
+ <button class="softbtn" style="width:100%;margin-top:8px" onclick="backup()">Download encrypted backup (JSON)</button>
 </section>
 
-<footer>monee. · Your money, your peace.</footer>
+<section class="view" id="settings"><div class="section-head"><h2>Settings</h2></div><div class="card"><h3>Private storage</h3><p class="muted">Records are encrypted in this browser when saved. Lock your space before sharing your device.</p><button class="primary" onclick="backup()">Download encrypted backup</button><p class="muted">Restore replaces current records. Keep a backup first.</p><label for="restoreFile">Restore backup (JSON)</label><input id="restoreFile" type="file" accept=".json,application/json"><button class="softbtn" onclick="restoreBackup()">Restore backup</button></div></section><footer>monee. · Your money, your peace.</footer>
 </div>
-<nav>
+<nav id="privateNav" hidden>
  <button class="active" data-page="home" onclick="navigatePage('home')"><b>⌂</b>Home</button>
  <button data-page="transactions" onclick="navigatePage('transactions')"><b>↔</b>Transactions</button>
  <button data-page="budget" onclick="navigatePage('budget')"><b>▤</b>Budget</button>
  <button data-page="out" onclick="navigatePage('out')"><b>♡</b>OUT</button>
  <button data-page="savings" onclick="navigatePage('savings')"><b>♧</b>Savings</button>
-</nav>
+<button data-page="reports" onclick="navigatePage('reports')"><b>▥</b>Reports</button><button data-page="settings" onclick="navigatePage('settings')"><b>⚙</b>Settings</button></nav>
 <script>
 const KEY='monee_personal_v1';
-let data=JSON.parse(localStorage.getItem(KEY)||'{"transactions":[],"debts":[],"goals":[],"budget":0}');
+const VAULT='monee_vault_v2'; const blank=()=>({transactions:[],debts:[],goals:[],budget:0}); let data=blank(), vaultKey=null, salt=null, queue=Promise.resolve(); const el=id=>document.getElementById(id); const enc=new TextEncoder(), dec=new TextDecoder(); const b64=a=>btoa(Array.from(new Uint8Array(a),x=>String.fromCharCode(x)).join('')); const un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function derive(pass,s){const base=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(snapshot,key,s){const iv=crypto.getRandomValues(new Uint8Array(12));const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(snapshot));return {version:2,salt:b64(s),iv:b64(iv),cipher:b64(cipher)}}
+async function openVault(v,key){return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(v.iv)},key,un64(v.cipher))))}
+function validate(d){const num=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;const str=x=>typeof x==='string';const id=x=>Number.isSafeInteger(x.id);if(!d||!num(d.budget)||!Array.isArray(d.transactions)||!Array.isArray(d.debts)||!Array.isArray(d.goals)||!d.transactions.every(x=>x&&id(x)&&num(x.amount)&&['income','expense'].includes(x.type)&&str(x.note)&&str(x.category)&&str(x.date)&&/^\d{4}-\d{2}-\d{2}$/.test(x.date))||!d.debts.every(x=>x&&id(x)&&str(x.name)&&num(x.balance)&&num(x.monthly)&&Number.isInteger(x.due)&&x.due>=1&&x.due<=31)||!d.goals.every(x=>x&&id(x)&&str(x.name)&&num(x.saved)&&num(x.target)&&x.target>0))throw Error('Invalid backup');return d}
+function setupGate(){const exists=!!localStorage.getItem(VAULT);el('confirmWrap').hidden=exists;el('secretConfirm').required=!exists;el('unlockBtn').textContent=exists?'Unlock my space':'Create private space';el('passwordLabel').textContent=exists?'Private passphrase':'Create a private passphrase';el('gateStatus').textContent=exists?'Enter your passphrase to continue.':'First visit? Create a passphrase. Existing records on this browser will be migrated.'}
+el('unlockForm').addEventListener('submit',async e=>{e.preventDefault();const pass=el('secret').value;el('unlockBtn').disabled=true;try{const raw=localStorage.getItem(VAULT);if(raw){const v=JSON.parse(raw);salt=un64(v.salt);vaultKey=await derive(pass,salt);data=validate(await openVault(v,vaultKey))}else{if(pass!==el('secretConfirm').value)throw Error('Passphrases do not match.');salt=crypto.getRandomValues(new Uint8Array(16));vaultKey=await derive(pass,salt);data=validate(JSON.parse(localStorage.getItem(KEY)||JSON.stringify(blank())));localStorage.setItem(VAULT,JSON.stringify(await seal(JSON.stringify(data),vaultKey,salt)));localStorage.removeItem(KEY)}el('secret').value='';el('secretConfirm').value='';el('gate').hidden=true;el('privateApp').hidden=false;el('privateNav').hidden=false;navigatePage('home')}catch(err){vaultKey=null;data=blank();el('gateStatus').textContent='Unable to unlock. Check your passphrase, confirmation or browser storage.'}finally{el('unlockBtn').disabled=false}});
+async function lockSpace(){await queue;location.reload()}
+async function restoreBackup(){const f=el('restoreFile').files[0];if(!f)return alert('Choose a backup file first.');try{let d=JSON.parse(await f.text());if(d.version===2){const pass=prompt('Enter the passphrase used for this backup.');if(pass===null)return;d=await openVault(d,await derive(pass,un64(d.salt)))}d=validate(d);if(!confirm('Replace all current records with this backup?'))return;data=d;await save();alert('Backup restored.')}catch(e){alert('Unable to restore. Check the file and passphrase.')}}
+
 let type='income';
 const fmt=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
 const todayISO=()=>{let d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 document.getElementById('txDate').value=todayISO();
-function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function save(){const snapshot=JSON.stringify(data),key=vaultKey,s=salt;queue=queue.catch(()=>{}).then(async()=>{localStorage.setItem(VAULT,JSON.stringify(await seal(snapshot,key,s)))});queue.catch(()=>alert('Could not save. Keep this page open and export a backup.'));render();return queue}
 function cycleBounds(){
  let now=new Date(), y=now.getFullYear(),m=now.getMonth(),day=now.getDate();
  let start=new Date(y,m,16);if(day<16)start=new Date(y,m-1,16);
  let end=new Date(start.getFullYear(),start.getMonth()+1,15);
  return [start,end];
 }
-function inCycle(date){let d=new Date(date+'T12:00:00'),[s,e]=cycleBounds();return d>=s&&d<=e}
+function inCycle(date){let d=new Date(date+'T12:00:00'),[s,e]=cycleBounds();e.setHours(23,59,59,999);return d>=s&&d<=e}
 function dstr(d){return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}
 function navigatePage(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));window.scrollTo(0,0);render()}
 function setType(t){type=t;incomeBtn.classList.toggle('selected',t==='income');expenseBtn.classList.toggle('selected',t==='expense')}
@@ -142,7 +153,7 @@ function render(){
  budgetExpense.textContent=fmt(exp);budgetProgress.style.width=(data.budget?Math.min(100,exp/data.budget*100):0)+'%';budgetRemaining.textContent=data.budget?'Remaining: '+fmt(data.budget-exp):'Set a budget to track your spending.';
  budgetInput.value=data.budget||'';
  const txHTML=(arr)=>arr.length?arr.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="card"><div class="row"><div><div class="item-title">${esc(x.note)}</div><div class="muted">${esc(x.category)} · ${esc(x.date)}</div></div><div class="amount ${x.type==='income'?'income':'expense'}">${x.type==='income'?'+':'−'}${fmt(x.amount)}</div></div><div style="text-align:right"><button class="del" onclick="removeItem('transactions',${x.id})">Delete</button></div></div>`).join(''):'<div class="empty">No transactions yet.</div>';
- recent.innerHTML=txHTML(tx.slice(-5).reverse());history.innerHTML=txHTML(data.transactions);txCount.textContent=data.transactions.length+' records';
+ recent.innerHTML=txHTML(tx.slice(-5).reverse());document.getElementById('history').innerHTML=txHTML(data.transactions);txCount.textContent=data.transactions.length+' records';
  debtList.innerHTML=data.debts.length?data.debts.map(x=>`<div class="card"><div class="row"><div class="item-title">${esc(x.name)}</div><span class="pill">Due day ${x.due}</span></div><div class="balance" style="font-size:22px">${fmt(x.balance)}</div><div class="muted">Monthly installment · ${fmt(x.monthly)}</div><div style="text-align:right"><button class="del" onclick="removeItem('debts',${x.id})">Delete</button></div></div>`).join(''):'<div class="empty">No debts added. Add your first OUT item above.</div>';
  goalList.innerHTML=data.goals.length?data.goals.map(x=>`<div class="card"><div class="row"><strong class="item-title">${esc(x.name)}</strong><span class="pill">${Math.min(100,Math.round(x.saved/x.target*100))}%</span></div><div class="progress"><i style="width:${Math.min(100,x.saved/x.target*100)}%"></i></div><div class="row muted"><span>${fmt(x.saved)} saved</span><span>Target ${fmt(x.target)}</span></div><div style="text-align:right"><button class="del" onclick="removeItem('goals',${x.id})">Delete</button></div></div>`).join(''):'<div class="empty">No savings goals yet.</div>';
  rIncome.textContent=fmt(inc);rExpense.textContent=fmt(exp);rNet.textContent=fmt(inc-exp);
@@ -152,7 +163,7 @@ function render(){
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function download(name,content,type){let a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
 function exportCSV(){let rows=[['Date','Type','Category','Description','Amount'],...data.transactions.map(x=>[x.date,x.type,x.category,x.note,x.amount])];download('monee-transactions.csv',rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')}
-function backup(){download('monee-backup.json',JSON.stringify(data,null,2),'application/json')}
-render();
+async function backup(){try{const v=await seal(JSON.stringify(data),vaultKey,salt);download('monee-backup.json',JSON.stringify(v,null,2),'application/json')}catch(e){alert('Backup failed.')}}
+setupGate();
 </script>
 </body></html>
